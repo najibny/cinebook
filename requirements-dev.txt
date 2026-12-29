@@ -1,0 +1,9 @@
+# اعتماديات التطوير والاختبار (تتضمن اعتماديات التشغيل)
+# تثبيت:  pip install -r requirements-dev.txt
+-r requirements.txt
+# httpx2: يحتاجها fastapi.testclient.TestClient لاختبار الـ API
+# (Starlette الحديثة تعتبر httpx القديمة deprecated وتوصي بـ httpx2)
+httpx2>=2.18,<3.0
+
+# Pillow: لتجهيز صور الملصقات والخلفيات (scripts/optimize_artwork.py)
+pillow>=10.0

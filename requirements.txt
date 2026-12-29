@@ -1,0 +1,15 @@
+# اعتماديات تشغيل CineBook Studio (النسخة الويب)
+# تثبيت:  pip install -r requirements.txt
+# الحدود الدنيا للحزم الأساسية هي الإصدارات التي اختُبر عليها المشروع فعلاً (انظر README).
+fastapi>=0.168,<1.0
+jinja2>=3.1,<4.0
+uvicorn>=0.30,<1.0
+sqlalchemy>=2.0.30,<2.1
+pydantic>=2.7,<3.0
+# رفع الصور من لوحة الإدارة
+python-multipart>=0.0.9
+pillow>=10.0
+# QR code on the digital ticket (pure Python)
+segno>=1.6,<2.0
+# tzdata: مطلوبة على ويندوز لأن مكتبة zoneinfo لا تجد قاعدة المناطق الزمنية في النظام
+tzdata>=2024.1

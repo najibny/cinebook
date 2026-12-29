@@ -1,0 +1,25 @@
+Changelog / Notes
+-----------------
+v0.1  Console prototype (kept in legacy/cli_v0_1.py).
+v0.2  CustomTkinter GUI. One view file per feature, shared data_store.py,
+      validation moved into data_store (UI only displays the result).
+
+Ideas for next lectures
+- Persist data (JSON file / SQLite)
+- Seat capacity & showtimes per movie
+- Cancel / edit booking
+- Unit tests for data_store.py
+
+----------------------------------------------------------------------
+Web series (CineBook Studio)
+Phase 1  Discovery & architecture (report only, no files changed).
+Phase 2  FastAPI + SQLAlchemy + SQLite backend added in app/ (the Tkinter v0.2 files
+         were NOT moved or modified). 101 new tests + the 18 original tests: 119 OK.
+         See docs/phases/phase_02_backend.md.
+Next     Phase 3: design system and cinematic dashboard.
+
+Phase 3  Customer visual foundation (Jinja2 templates + design system + cinematic homepage, movie pages,
+         seat-map preview, staff workspace layouts). Supplied artwork integrated (see docs/artwork_credits.md).
+         Backend models/services unchanged. 143 tests OK (24 new). Booking from the UI is NOT implemented yet.
+         See docs/phases/phase_03_visual_foundation.md.
+Next     Phase 4: content management (movies/rooms/showtimes, artwork upload) + cancelled-showtime decision.

@@ -1,0 +1,73 @@
+/* tokens.css — رموز التصميم (Design Tokens): كل الألوان والخطوط والمسافات والحركة في مكان واحد.
+   تغيير الهوية البصرية يتم من هذا الملف فقط. */
+
+@font-face {
+  font-family: "Inter Variable"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "Oswald Variable"; font-style: normal; font-display: swap; font-weight: 200 700;
+  src: url("../fonts/oswald-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+:root {
+  /* ألوان: كحلي منتصف الليل + عنابي هادئ + أزرق فولاذي */
+  --bg: #080D18;
+  --bg-2: #0D1626;
+  --surface: #142033;
+  --surface-2: #1B2A40;
+  --accent: #597FB9;
+  --accent-soft: #8FAADB;          /* نسخة أفتح للنص والتركيز (تباين أعلى على الخلفية الداكنة) */
+  --burgundy: #8F2942;
+  --burgundy-hi: #A83450;
+  --text: #F2F4F8;
+  --text-2: #A7B2C5;
+  --text-3: #8591A6;
+  --line: rgba(167, 178, 197, .14);
+  --line-strong: rgba(167, 178, 197, .28);
+  --success: #5FB38A;
+  --warn: #D9A74A;
+
+  /* خطوط (محلية، مع بدائل نظامية جيدة) */
+  --font-display: "Oswald Variable", "Oswald", Bahnschrift, "Arial Narrow", Impact, sans-serif;
+  --font-body: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* أحجام نصوص (سلسة حسب العرض) */
+  --fs-xs: .8125rem;
+  --fs-sm: .9375rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: clamp(1.35rem, 1.1rem + 1vw, 1.75rem);
+  --fs-2xl: clamp(1.75rem, 1.3rem + 2vw, 2.6rem);
+  --fs-hero: clamp(2.6rem, 1.4rem + 5.2vw, 5.6rem);
+
+  /* مسافات */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px; --s-9: 104px;
+
+  /* زوايا (مقتصدة لتجنب مظهر القوالب الجاهزة) */
+  --r-sm: 4px; --r-md: 8px; --r-lg: 14px; --r-pill: 999px;
+
+  /* ظلال وطبقات */
+  --shadow-1: 0 2px 10px rgba(0, 0, 0, .35);
+  --shadow-2: 0 14px 38px rgba(0, 0, 0, .45);
+  --shadow-3: 0 28px 70px rgba(0, 0, 0, .55);
+  --glass-bg: rgba(13, 22, 38, .62);
+  --glass-line: rgba(167, 178, 197, .18);
+
+  /* حركة */
+  --dur-fast: 140ms; --dur: 260ms; --dur-slow: 750ms;
+  --ease-out: cubic-bezier(.22, .8, .24, 1);
+  --ease-in-out: cubic-bezier(.65, .05, .36, 1);
+
+  /* تخطيط */
+  --header-h: 68px;
+  --bottom-nav-h: 64px;
+  --container: 1320px;
+  --gutter: clamp(18px, 4vw, 48px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+@media (max-width: 767px) {
+  :root { --header-h: 58px; }
+}

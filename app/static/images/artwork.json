@@ -1,0 +1,60 @@
+{
+  "_about": "Artwork registry. Keys are paths relative to app/static/images/. 'focus_desktop' / 'focus_mobile' are CSS object-position values that keep the subject visible when the image is cropped. 'status' documents provenance. Usage rights must be confirmed before public distribution.",
+  "posters/inception.jpg": {
+    "source_file": "inception-poste.png (supplied by project owner)",
+    "original_size": "1013x1500",
+    "status": "supplied-for-demonstration",
+    "notes": "Portrait poster containing studio credit text. Provenance not verified."
+  },
+  "posters/the-prestige.jpg": {
+    "source_file": "the-prestige-poster.png (supplied by project owner)",
+    "original_size": "480x712",
+    "status": "supplied-for-demonstration",
+    "notes": "Portrait poster containing studio credit text. Low source resolution (480 px wide): shown at small sizes only."
+  },
+  "posters/spider-man-fan-concept.jpg": {
+    "source_file": "spider-man-poster.png (supplied by project owner)",
+    "original_size": "1200x1697",
+    "status": "unofficial-fan-artwork",
+    "badge": "Fan concept",
+    "focus": "40% 50%",
+    "notes": "Unofficial fan artwork (carries its own fan title text). Temporary demonstration artwork. NOT a verified film release."
+  },
+  "backdrops/inception.jpg": {
+    "source_file": "inception-backdrop.png (supplied by project owner)",
+    "original_size": "1920x1080",
+    "status": "supplied-for-demonstration",
+    "focus_desktop": "50% 62%",
+    "focus_mobile": "50% 62%",
+    "notes": "Wide backdrop. Subjects (group on rooftop) sit in the lower-centre."
+  },
+  "backdrops/the-prestige.jpg": {
+    "source_file": "prestige-backdrop-candidate.png (supplied by project owner)",
+    "original_size": "1024x436",
+    "status": "content-matched-source-unverified",
+    "focus_desktop": "50% 55%",
+    "focus_mobile": "50% 55%",
+    "notes": "Foggy snow field with glowing bulbs and two silhouettes. Visually matches the Tesla/Colorado Springs bulb-field scene described in public reviews of The Prestige; the exact source frame could not be verified. Low resolution (1024 px wide): softer when shown full width."
+  },
+  "backdrops/spider-man-fan-concept.jpg": {
+    "source_file": "spider-man-backdrop.png (supplied by project owner)",
+    "original_size": "736x413",
+    "status": "unofficial-fan-artwork",
+    "badge": "Fan concept",
+    "focus_desktop": "46% 30%",
+    "focus_mobile": "48% 30%",
+    "notes": "Rain-soaked Spider-Man render, appears to be unofficial. Temporary demonstration artwork. Low resolution (736 px wide)."
+  },
+  "backdrops/upload-cd419d1b8fcf4c46b3b64f9e932638f9.jpg": {
+    "focus_desktop": "55% 22%",
+    "focus_mobile": "56% 25%"
+  },
+  "backdrops/upload-0d2f30698ec44226899ac3702e338ce9.jpg": {
+    "focus_desktop": "45% 70%",
+    "focus_mobile": "40% 65%"
+  },
+  "backdrops/upload-f9ffe299c7f2446faaea09e59c10cc92.jpg": {
+    "focus_desktop": "50% 25%",
+    "focus_mobile": "55% 30%"
+  }
+}

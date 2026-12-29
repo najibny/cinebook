@@ -1,0 +1,22 @@
+{% extends "administration/layout.html" %}
+{% block admin %}<div class="admin">
+<div class="admin-head"><h1 id="rooms">{{ t('Rooms') }}</h1></div>
+{% if error %}<p class="alert alert--error" role="alert">{{ t(error) }}</p>{% endif %}
+{% macro fields(r) %}
+<label>{{ t('Room name') }}<input name="name" value="{{ r.name if r else '' }}" required maxlength="80"></label>
+<label>{{ t('Room type') }}<select name="type">{% for v in room_types %}<option value="{{ v }}" {% if r and v == r.room_type %}selected{% endif %}>{{ t(v) }}</option>{% endfor %}</select></label>
+<label>{{ t('Rows') }}<input type="number" name="rows" min="1" value="{{ r.row_count if r else '' }}" required></label>
+<label>{{ t('Seats per row') }}<input type="number" name="seats" min="1" value="{{ r.seats_per_row if r else '' }}" required></label>
+{% endmacro %}
+<details class="panel" {% if not rooms %}open{% endif %}><summary>{{ t('Add room') }}</summary>
+  <form class="admin" method="post">{{ fields(none) }}<button class="btn btn--primary" name="action" value="room">{{ t('Add room') }}</button></form></details>
+<div class="room-grid">{% for r in rooms %}
+  <article class="panel">
+    <h2><bdi translate="no">{{ r.name }}</bdi></h2>
+    <p>{{ t(r.room_type) }} · <b>{{ r.row_count * r.seats_per_row }}</b> {{ t('Seats') }} <bdi dir="ltr">({{ r.row_count }} × {{ r.seats_per_row }})</bdi></p>
+    <div class="seats" dir="ltr" aria-hidden="true" style="grid-template-columns:repeat({{ r.seats_per_row }},minmax(0,10px))">{% for i in range(r.row_count * r.seats_per_row) %}<b></b>{% endfor %}</div>
+    <details><summary>{{ t('Edit room') }}</summary>
+      <form class="admin" method="post"><input type="hidden" name="id" value="{{ r.id }}">{{ fields(r) }}<button class="btn btn--primary" name="action" value="edit_room">{{ t('Save') }}</button></form></details>
+  </article>{% endfor %}
+</div>
+</div>{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "administration/layout.html" %}
+{% from "partials/icon.html" import icon %}
+{% block admin %}<div class="admin">
+{% if show_form %}
+<div class="admin-head"><h1>{{ t('Edit movie') if movie else t('Add movie') }}</h1>
+  <a class="btn btn--ghost" href="/administration/movies">{{ t('Back to movies') }}</a></div>
+{% if error %}<p class="alert alert--error" role="alert">{{ t(error) }}</p>{% endif %}
+<form class="admin" style="padding:0" method="post" enctype="multipart/form-data">
+<fieldset><legend>{{ t('Movie information') }}</legend>
+{% for name,label,type in [('title','English title','text'),('title_ar','Arabic title','text'),('description','English description','area'),('description_ar','Arabic description','area'),('genre','Genre','text'),('duration_minutes','Duration (minutes)','number'),('age_rating','Age rating','text'),('director','Director','text'),('cast_names','Cast','text')] %}
+{% if name in ('genre','age_rating') %}<label>{{ t(label) }}<select name="{{name}}"><option value="">—</option>{% if name=='genre' %}<option value="__custom">{{ t('Custom genre') }}</option>{% endif %}
+{% for o in (genres if name=='genre' else ['G','PG','PG-13','R','NC-17','12+','16+','18+']) %}<option value="{{o}}" {% if values.get(name)==o %}selected{% endif %}>{{ t(o) }}</option>{% endfor %}
+{% if name=='age_rating' and values.get(name) and values.get(name) not in ['G','PG','PG-13','R','NC-17','12+','16+','18+'] %}<option value="{{values.get(name)}}" selected>{{values.get(name)}}</option>{% endif %}</select></label>
+{% if name=='genre' %}<label>{{ t('Custom genre') }}<input name="genre_custom" maxlength="60" value="{{ values.get('genre_custom') or '' }}"></label>{% endif %}
+{% else %}<label>{{ t(label) }}{% if type=='area' %}<textarea name="{{name}}" rows="4" dir="auto">{{ values.get(name) or '' }}</textarea>{% else %}<input name="{{name}}" type="{{type}}" dir="auto" value="{{ values.get(name) or '' }}" {% if name in ('title','duration_minutes') %}required{% endif %}>{% endif %}</label>{% endif %}
+{% endfor %}
+</fieldset>
+<fieldset><legend>{{ t('Artwork') }}</legend>
+{% for name,label in [('poster','Poster'),('backdrop','Backdrop')] %}
+<label>{{ t(label) }}<input type="file" name="{{name}}" accept="image/jpeg,image/png,image/webp" onchange="const i=this.nextElementSibling;if(this.files[0]){i.src=window.URL.createObjectURL(this.files[0]);i.hidden=false}">
+{% set url = artwork_url(movie[name ~ '_path']) if movie else none %}<img alt="" {% if url %}src="{{url}}"{% else %}hidden{% endif %}></label>
+{% endfor %}
+</fieldset>
+<fieldset><legend>{{ t('Homepage settings') }}</legend>
+<p class="full">{{ t('Featured films appear in the homepage Hero (first 6 by order).') }}</p>
+<label><span><input type="checkbox" name="featured" style="width:24px" {% if values.get('featured') or values.get('featured_order') is not none %}checked{% endif %}> {{ t('Feature on Homepage') }}</span></label>
+<label>{{ t('Featured order') }}<input type="number" min="1" max="999" name="featured_order" value="{{ values.get('featured_order') or '' }}" placeholder="{{ t('Last') }}"></label>
+</fieldset>
+<details class="full positioning" id="positioning"><summary>{{ t('Image positioning and zoom') }}</summary>
+<div id="editor">
+<p><select id="mode"><option value="1440,900,d">{{ t('Desktop') }}</option><option value="768,1000,m">{{ t('Tablet (shares mobile)') }}</option><option value="390,844,m">{{ t('Mobile') }}</option></select>
+<select id="plang"><option value="en">English</option><option value="ar">العربية</option></select> {{ t('Drag to position') }}</p>
+<div class="stage"><iframe title="preview" scrolling="no"></iframe><i></i></div>
+{% for k in ('d','m') %}<div data-k="{{k}}"><label>{{ t('Zoom') }}<input type="range" name="zoom_{{k}}" min="100" max="200" value="{{ values.get('zoom_'~k) or 100 }}"></label>
+<input type="hidden" name="focus_{{k}}" value="{{ values.get('focus_'~k) or (movie.focus('desktop' if k=='d' else 'mobile') if movie else '50% 50%') }}">
+<button type="button" data-reset>{{ t('Reset position') }}</button></div>{% endfor %}
+</div>
+</details>
+<div class="full form-actions"><button class="btn btn--primary">{{ t('Save movie') }}</button>
+<button class="btn btn--ghost" name="next" value="showtime">{{ t('Save movie and add showtime') }}</button>
+<a class="btn btn--quiet" href="/administration/movies">{{ t('Cancel') }}</a></div></form>
+<script>
+(()=>{
+const $=q=>document.querySelector(q), frame=$('#editor iframe'), stage=$('.stage'), pad=$('.stage i');
+let poster={{ (artwork_url(movie.poster_path) if movie else none)|tojson }}, src={{ (artwork_url(movie.backdrop_path) if movie else none)|tojson }}, k='d', scale=1, last;
+const field=n=>$(`[name=${n}_${k}]`);
+const image=()=>frame.contentDocument?.querySelector('.hero__layer.is-active img');
+function paint(){
+  const doc=frame.contentDocument, img=image(); if(!img)return;
+  if(src) img.src=src; else img.removeAttribute('src');
+  const layer=img.parentElement.style;
+  for(const s of ['d','m']){layer.setProperty('--focus-'+s,$(`[name=focus_${s}]`).value);layer.setProperty('--zoom-'+s,$(`[name=zoom_${s}]`).value/100)}
+  const ar=$('#plang').value==='ar', val=n=>$(`[name=${n}]`).value;
+  doc.querySelector('[data-hero-title]').textContent=(ar&&val('title_ar'))||val('title');
+  const d=doc.querySelector('[data-hero-desc]'); d.textContent=(ar&&val('description_ar'))||val('description'); d.hidden=!d.textContent;
+  const g=$('[name=genre]'), m=+val('duration_minutes'), age=doc.querySelector('[data-hero-age]');
+  doc.querySelector('[data-hero-genre]').textContent=g.value==='__custom'?val('genre_custom'):(g.value?(ar?g.selectedOptions[0].text:g.value):'');
+  doc.querySelectorAll('main > section:not(.hero)').forEach(x=>x.remove());
+  const li=doc.querySelector('[data-selector-list] li');
+  if(li){li.querySelector('a').innerHTML=poster?`<img class="poster" alt="" src="${poster}">`:'';}
+  doc.querySelector('[data-hero-duration]').textContent=m?`${Math.floor(m/60)}${ar?' س':'h'} ${m%60}${ar?' د':'m'}`:'';
+  age.textContent=val('age_rating'); age.hidden=!age.textContent;
+  doc.querySelector('[data-hero-next]').hidden=true;
+}
+function load(){
+  const [w,h,key]=$('#mode').value.split(','); k=key;
+  scale=Math.min(1,$('#editor').clientWidth/w);
+  Object.assign(frame.style,{width:w+'px',height:h+'px',transform:`scale(${scale})`});
+  Object.assign(stage.style,{width:w*scale+'px',height:h*scale+'px'});
+  document.querySelectorAll('[data-k]').forEach(e=>e.hidden=e.dataset.k!==k);
+  frame.src='/administration/preview?preview=1&lang='+$('#plang').value;
+}
+const custom=$('[name=genre_custom]').closest('label'), toggle=()=>custom.hidden=$('[name=genre]').value!=='__custom';
+toggle();
+$('[name=genre]').closest('form').addEventListener('input',()=>{toggle();paint()});
+$('[name=poster]').addEventListener('change',e=>{const f=e.target.files[0];if(f){poster=URL.createObjectURL(f);paint()}});
+frame.onload=()=>setTimeout(paint,300);
+$('#mode').onchange=$('#plang').onchange=load;
+pad.onpointerdown=e=>{last=[e.clientX,e.clientY];pad.setPointerCapture(e.pointerId)};
+pad.onpointerup=pad.onpointercancel=()=>last=null;
+pad.onpointermove=e=>{
+  const img=image(); if(!last||!img?.naturalWidth)return;
+  const z=field('zoom').value/100, c=Math.max(img.clientWidth/img.naturalWidth,img.clientHeight/img.naturalHeight);
+  const p=field('focus').value.split(' ').map(parseFloat);
+  [['Width',e.clientX],['Height',e.clientY]].forEach(([dim,v],i)=>{
+    const over=img['natural'+dim]*c*z-img['client'+dim];
+    if(over>1)p[i]=Math.round(Math.min(100,Math.max(0,p[i]-(v-last[i])/scale/over*100)))});
+  field('focus').value=`${p[0]}% ${p[1]}%`; last=[e.clientX,e.clientY]; paint();
+};
+document.querySelectorAll('[data-k]').forEach(box=>{
+  box.querySelector('[type=range]').oninput=paint;
+  box.querySelector('[data-reset]').onclick=()=>{box.querySelector('[type=hidden]').value='50% 50%';box.querySelector('[type=range]').value=100;paint()};
+});
+$('[name=backdrop]').addEventListener('change',e=>{const f=e.target.files[0];if(f){src=URL.createObjectURL(f);paint()}});
+$('#positioning').addEventListener('toggle',e=>{if(e.target.open)load()});
+})();
+</script>
+{% else %}
+<div class="admin-head"><h1>{{ t('Movies') }}</h1><a class="btn btn--primary" href="/administration/movies?new=1">{{ t('Add movie') }}</a></div>
+{% if saved %}<p class="alert alert--success" role="status">{{ t('Saved') }}</p>{% endif %}
+{% if done %}<p class="alert alert--success" role="status">{{ t({'deleted':'Film deleted.','archived':'Film archived.','restored':'Film restored.'}.get(done, 'Saved')) }}</p>{% endif %}
+<nav class="chips" aria-label="{{ t('Movies') }}"><a class="chip" href="/administration/movies" {% if view != 'archived' %}aria-current="true"{% endif %}>{{ t('Active') }}</a><a class="chip" href="/administration/movies?view=archived" {% if view == 'archived' %}aria-current="true"{% endif %}>{{ t('Archived') }}</a></nav>
+<input type="search" aria-label="{{ t('Search by title') }}" placeholder="{{ t('Search by title') }}" oninput="document.querySelectorAll('#list li').forEach(l=>l.hidden=!l.dataset.title.includes(this.value.toLowerCase()))">
+<ul id="list" class="movie-rows">{% for m in movies %}
+<li data-title="{{ (m.title ~ ' ' ~ (m.title_ar or ''))|lower }}">
+  <div class="movie-rows__thumb">{% if artwork_url(m.poster_path) %}<img alt="" loading="lazy" src="{{ artwork_url(m.poster_path) }}">{% else %}{{ icon('film') }}{% endif %}</div>
+  <div class="movie-rows__info"><strong><bdi translate="no">{{ m.title }}</bdi></strong>
+    {% if m.title_ar %}<span dir="rtl"><bdi translate="no">{{ m.title_ar }}</bdi></span>{% endif %}
+    <small>{{ t(m.genre) }} · {{ m.duration_minutes|duration }}</small>
+    {% if m.featured_order is not none %}<small class="movie-rows__star">★ {{ t('Featured') }} <bdi dir="ltr">#{{ m.featured_order }}</bdi></small>{% endif %}
+    {% if not m.archived_at %}<small>{% if next_show.get(m.id) %}{{ t('Upcoming') }}: {{ upcoming[m.id] }} · <bdi dir="ltr">{{ next_show[m.id].starts_at.strftime('%Y-%m-%d %H:%M') }}</bdi>{% else %}{{ t('No upcoming showtimes') }}{% endif %}</small>{% endif %}</div>
+  <div class="movie-rows__actions"><a class="btn btn--ghost" href="/administration/movies?edit={{ m.id }}">{{ t('Edit') }}</a>
+    {% if not m.archived_at %}<a class="btn btn--quiet" href="/administration/showtimes?movie={{ m.id }}">{{ t('Add showtime') }}</a>{% endif %}
+    <a class="btn btn--quiet" href="/administration/movies/{{ m.id }}/remove">{{ t('Restore' if m.archived_at else 'Remove') }}</a></div>
+</li>{% else %}<li data-title="">{{ t('No movies yet') }}</li>{% endfor %}</ul>
+{% endif %}
+</div>{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "partials/icon.html" import icon %}
+{% from "partials/media.html" import poster with context %}
+{% block title %}{{ t('Your ticket') }} — CineBook Studio{% endblock %}
+{% block main %}
+{% set state = 'cancelled' if booking.status == 'cancelled' else ('checked_in' if booking.checked_in_at else 'confirmed') %}
+<section class="container page page--offset ticket-page">
+  {% if is_new and state == 'confirmed' %}<div class="alert alert--success no-print" role="status">{{ t('Booking confirmed. Show this QR code at reception.') }}</div>{% endif %}
+  {% if error %}<div class="alert alert--error no-print" role="alert">{{ t('booking_error_' ~ error.code) }}</div>{% endif %}
+
+  <article class="ticket ticket--{{ state }}">
+    <header class="ticket__brand"><span class="ticket__logo">{{ icon('logo') }} <b dir="ltr" translate="no">CineBook Studio</b></span>
+      <span class="status status--{{ state }}">{{ t({'confirmed':'Confirmed','checked_in':'Checked in','cancelled':'Cancelled'}[state]) }}</span></header>
+    <div class="ticket__body">
+      <div class="ticket__poster">{{ poster(movie, eager=True) }}</div>
+      <div class="ticket__info">
+        <h1><bdi translate="no">{{ movie.display_title }}</bdi></h1>
+        <dl>
+          <div class="wide"><dt>{{ t('Customer name') }}</dt><dd><bdi translate="no">{{ booking.customer_name }}</bdi></dd></div>
+          <div><dt>{{ t('Date') }}</dt><dd><bdi dir="ltr">{{ showtime.starts_at.strftime('%Y-%m-%d') }}</bdi></dd></div>
+          <div><dt>{{ t('Time') }}</dt><dd><bdi dir="ltr">{{ showtime.starts_at|time_label }}</bdi></dd></div>
+          <div><dt>{{ t('Room') }}</dt><dd><bdi translate="no">{{ showtime.room.name }}</bdi></dd></div>
+          <div><dt>{{ t('Tickets') }}</dt><dd>{{ booking.seat_count }}</dd></div>
+          <div class="wide"><dt>{{ t('Seats') }}</dt><dd><bdi dir="ltr" translate="no">{{ booking.seat_labels|join(', ') }}</bdi></dd></div>
+          {% if booking.snacks %}
+          <div class="wide"><dt>{{ t('Ticket subtotal') }}</dt><dd><bdi dir="ltr">{{ (booking.total_cents - booking.snack_cents)|money }}</bdi></dd></div>
+          <div class="wide"><dt>{{ t('Snacks & drinks') }}</dt><dd><ul class="snack-lines">
+            {% for line in booking.snacks %}<li><span><bdi translate="no">{{ line.name_ar if get_lang() == 'ar' else line.name_en }}</bdi> <bdi dir="ltr">× {{ line.quantity }}</bdi></span><bdi dir="ltr">{{ line.line_cents|money }}</bdi></li>{% endfor %}
+          </ul></dd></div>
+          {% endif %}
+          <div class="wide"><dt>{{ t('Total price') }}</dt><dd><bdi dir="ltr">{{ booking.total_cents|money }}</bdi></dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="ticket__stub">
+      <div class="ticket__qr" role="img" aria-label="{{ t('QR code with the booking reference') }}">{{ qr|safe }}</div>
+      <p>{{ t('Booking reference') }}</p>
+      <strong class="ticket__ref" dir="ltr" translate="no">{{ booking.booking_reference }}</strong>
+      {% if state == 'cancelled' %}<p class="ticket__void">{{ t('This ticket is cancelled and not valid for entry.') }}</p>{% endif %}
+    </div>
+  </article>
+
+  <div class="ticket-actions no-print">
+    <button type="button" class="btn btn--primary" data-download hidden>{{ t('Download cancelled record' if state == 'cancelled' else 'Download Ticket') }}</button>
+    {% if state != 'cancelled' %}<button type="button" class="btn btn--ghost" data-print hidden>{{ t('Print') }}</button>{% endif %}
+    <a class="btn btn--ghost" href="/">{{ t('Return to cinema') }}</a>
+  </div>
+  <noscript><p class="note">{{ t('Enable JavaScript to download the ticket, or take a screenshot.') }}</p></noscript>
+  <p class="note no-print" role="status" data-download-status data-l-fail="{{ t('The image could not be created. Please take a screenshot instead.') }}" data-l-done="{{ t('Ticket image ready. Check your Downloads; if nothing was saved, press and hold the image below.') }}"></p>
+  <img class="ticket-preview no-print" data-download-preview alt="{{ t('Your ticket') }}" hidden>
+  <p class="note no-print">{{ t('Save your reference. You can reopen this ticket under “My booking” with the reference and your name.') }}</p>
+
+  {% if cancellable %}
+  <details class="cancel-box no-print">
+    <summary>{{ t('Cancel this booking') }}</summary>
+    <p>{{ t('Your seats will be released. Cancellation is possible until') }} <bdi dir="ltr">{{ deadline.strftime('%Y-%m-%d %H:%M') }}</bdi></p>
+    <form method="post" action="/tickets/{{ booking.booking_reference }}/cancel">
+      <input type="hidden" name="key" value="{{ key }}">
+      <button class="btn btn--primary" type="submit">{{ t('Yes, cancel booking') }}</button>
+    </form>
+  </details>
+  {% elif state == 'confirmed' %}
+  <p class="note no-print">{{ t('booking_error_too_late') }}</p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+{% set state = 'cancelled' if booking.status == 'cancelled' else ('checked_in' if booking.checked_in_at else 'confirmed') %}
+{% set snack_lines = [] %}
+{% for line in booking.snacks %}{% set _ = snack_lines.append([(line.name_ar if get_lang() == 'ar' else line.name_en) ~ ' × ' ~ line.quantity, line.line_cents|money]) %}{% endfor %}
+{% set data = {
+  'rtl': get_lang() == 'ar', 'state': state, 'reference': booking.booking_reference,
+  'status': t({'confirmed':'Confirmed','checked_in':'Checked in','cancelled':'Cancelled'}[state]),
+  'title': movie.display_title, 'poster': artwork_url(movie.poster_path), 'noPoster': t('No poster'),
+  'fields': [
+    [t('Customer name'), booking.customer_name],
+    [t('Date'), showtime.starts_at.strftime('%Y-%m-%d')], [t('Time'), showtime.starts_at|time_label],
+    [t('Room'), showtime.room.name], [t('Tickets'), booking.seat_count|string],
+    [t('Seats'), booking.seat_labels|join(', ')],
+    [t('Ticket subtotal'), (booking.total_cents - booking.snack_cents)|money]],
+  'snacksLabel': t('Snacks & drinks'), 'snacks': snack_lines,
+  'total': [t('Total price'), booking.total_cents|money],
+  'refLabel': t('Booking reference'),
+  'note': t('This ticket is cancelled and not valid for entry.' if state == 'cancelled' else 'Show this QR code at reception.'),
+  'qr': [] if state == 'cancelled' else qr_rows } %}
+<script type="application/json" id="ticket-data">{{ data|tojson }}</script>
+<script src="{{ static('js/ticket.js') }}?v={{ asset_v }}" defer></script>
+{% endblock %}

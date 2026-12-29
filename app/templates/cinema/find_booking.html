@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ t('My booking') }} — CineBook Studio{% endblock %}
+{% block main %}
+<section class="container page page--offset">
+  <header class="page-heading">
+    <h1>{{ t('My booking') }}</h1>
+    <p class="page-heading__sub">{{ t('Enter your booking reference and the name used when booking.') }}</p>
+  </header>
+  <form class="find-form" method="post" action="/my-booking">
+    {% if missing %}<div class="alert alert--error" role="alert">{{ t('No booking matches this reference and name.') }}</div>{% endif %}
+    <label class="book-field"><span>{{ t('Booking reference') }}</span><input name="reference" dir="ltr" value="{{ reference }}" placeholder="CB-XXXXXX" required maxlength="20" autocapitalize="characters" autocomplete="off"></label>
+    <label class="book-field"><span>{{ t('Name on the booking') }}</span><input name="customer_name" value="{{ name }}" required maxlength="100" autocomplete="name"></label>
+    <button class="btn btn--primary btn--lg" type="submit">{{ t('Find booking') }}</button>
+  </form>
+</section>
+{% endblock %}

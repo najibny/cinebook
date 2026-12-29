@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/media.html" import showtime_row, empty_state with context %}
+{% block title %}Showtimes — CineBook Studio{% endblock %}
+{% block main %}
+<section class="container page page--offset">
+  <header class="page-heading" data-reveal>
+    <p class="eyebrow">Schedule</p>
+    <h1>Showtimes</h1>
+    <p class="page-heading__sub">Everything scheduled for the next 7 days, with live seat availability.</p>
+  </header>
+  {% if schedule %}
+    {% for day, items in schedule %}
+    <div class="day-group" data-reveal>
+      <h2 class="day-group__title">{{ day|day_label(today) }} <span>{{ '%s %d %s'|format(day.strftime('%A'), day.day, day.strftime('%B')) }}</span></h2>
+      <ul class="showtime-list">
+        {% for showtime in items %}{{ showtime_row(showtime, today, link="/book/%d"|format(showtime.id), action=t('Book Tickets')) }}{% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  {% else %}
+    {{ empty_state("Nothing scheduled", "There are no upcoming showtimes in the next 7 days.", "/movies", "Browse movies") }}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "administration/layout.html" %}
+{% from "partials/icon.html" import icon %}
+{% block title %}{{ t('Homepage films') }} — CineBook Studio{% endblock %}
+{% block admin %}<div class="admin">
+<div class="admin-head"><h1>{{ t('Homepage films') }}</h1><a class="btn btn--ghost" href="/">{{ t('View homepage') }}</a></div>
+<p class="note">{{ t('These films rotate in the homepage hero, in this order.' if manual else 'Automatic list. Your first change saves it as your own list, so nothing on screen is replaced.') }}</p>
+<form class="add-row" method="post">
+  <label>{{ t('Add a film') }}<select name="movie" required>{% for m in others %}<option value="{{ m.id }}">{{ m.display_title }}</option>{% endfor %}</select></label>
+  <button class="btn btn--primary" name="action" value="add" {% if not others %}disabled{% endif %}>{{ t('Add to homepage') }}</button>
+</form>
+<ol class="movie-rows">{% for item in shown %}
+<li>
+  <div class="movie-rows__thumb">{% if artwork_url(item.movie.poster_path) %}<img alt="" src="{{ artwork_url(item.movie.poster_path) }}">{% else %}{{ icon('film') }}{% endif %}</div>
+  <div class="movie-rows__info"><strong><bdi dir="ltr">{{ loop.index }}.</bdi> <bdi translate="no">{{ item.movie.display_title }}</bdi></strong>
+    {% if not item.upcoming %}<small>{{ t('No upcoming showtimes') }}</small>{% endif %}</div>
+  <form class="movie-rows__actions" method="post"><input type="hidden" name="movie" value="{{ item.movie.id }}">
+    <button class="btn btn--ghost" name="action" value="up" aria-label="{{ t('Move up') }}" {% if loop.first %}disabled{% endif %}>↑</button>
+    <button class="btn btn--ghost" name="action" value="down" aria-label="{{ t('Move down') }}" {% if loop.last %}disabled{% endif %}>↓</button>
+    <button class="btn btn--quiet" name="action" value="remove">{{ t('Remove from homepage') }}</button></form>
+</li>{% else %}<li>{{ t('No films to show yet.') }}</li>{% endfor %}</ol>
+<p class="note">{{ t('Removing a film here does not delete it. If you remove every film, the homepage returns to the automatic list.') }}</p>
+</div>{% endblock %}

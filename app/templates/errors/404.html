@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "partials/media.html" import empty_state %}
+{% block title %}Page not found — CineBook Studio{% endblock %}
+{% block main %}
+<section class="container page page--offset">
+  {{ empty_state("This page doesn't exist", "The page you were looking for was moved or never existed.", "/", "Back to home") }}
+</section>
+{% endblock %}

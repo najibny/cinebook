@@ -1,0 +1,22 @@
+{% extends "administration/layout.html" %}
+{% block title %}{{ t('Remove film') }} — CineBook Studio{% endblock %}
+{% block admin %}<div class="admin">
+<div class="admin-head"><h1>{{ t('Remove film') }}</h1><a class="btn btn--ghost" href="/administration/movies">{{ t('Back to movies') }}</a></div>
+<h2><bdi translate="no">{{ movie.display_title }}</bdi></h2>
+{% if error %}<p class="alert alert--error" role="alert">{{ t(error) }}</p>{% endif %}
+<dl class="impact"><div><dt>{{ t('Showtimes') }}</dt><dd>{{ impact.showtimes }}</dd></div><div><dt>{{ t('Upcoming') }}</dt><dd>{{ impact.upcoming }}</dd></div><div><dt>{{ t('Bookings') }}</dt><dd>{{ impact.bookings }}</dd></div></dl>
+<form method="post" class="form-actions">
+{% if movie.archived_at %}
+  <p>{{ t('This film is archived.') }}</p><button class="btn btn--primary" name="action" value="restore">{{ t('Restore film') }}</button>
+{% else %}
+  {% if impact.showtimes %}
+  <p>{{ t('This film has showtimes, so it cannot be permanently deleted. Archiving hides it from customers and the homepage, and stops new bookings. Existing tickets stay valid and nothing is deleted.') }}</p>
+  <button class="btn btn--primary" name="action" value="archive">{{ t('Archive film') }}</button>
+  {% else %}
+  <p>{{ t('Nothing refers to this film. Deleting it is permanent; its image files stay on disk.') }}</p>
+  <button class="btn btn--primary" name="action" value="delete">{{ t('Delete permanently') }}</button>
+  <button class="btn btn--ghost" name="action" value="archive">{{ t('Archive instead') }}</button>
+  {% endif %}
+{% endif %}
+</form>
+</div>{% endblock %}

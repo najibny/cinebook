@@ -1,0 +1,36 @@
+{% extends "administration/layout.html" %}
+{% from "partials/media.html" import empty_state with context %}
+{% block admin %}<div class="admin">
+<div class="admin-head"><h1>{{ t('Showtimes') }}</h1></div>
+{% if error %}<p class="alert alert--error" role="alert">{{ t(error) }}</p>{% endif %}
+<details class="panel" {% if editing or chosen or error %}open{% endif %}><summary>{{ t('Edit showtime') if editing else t('Add showtime') }}</summary>
+<form class="admin" method="post">
+<label>{{ t('Movie') }}<select name="movie" required>{% for m in movies %}<option value="{{m.id}}" {% if m.id == (editing.movie_id if editing else chosen) %}selected{% endif %}>{{ m.display_title }}</option>{% endfor %}</select></label>
+<label>{{ t('Room') }}<select name="room" required>{% for r in rooms %}<option value="{{r.id}}" {% if editing and editing.room_id == r.id %}selected{% endif %}>{{ r.name }} ({{ r.row_count }} × {{ r.seats_per_row }})</option>{% endfor %}</select></label>
+<label>{{ t('Date and time') }}<input type="datetime-local" name="starts_at" required value="{{ editing.starts_at.strftime('%Y-%m-%dT%H:%M') if editing else '' }}"></label>
+<label>{{ t('Ticket price') }}<input type="number" name="price" min="0.01" step="0.01" required value="{{ '%.2f'|format(editing.ticket_price_cents/100) if editing else '' }}"></label>
+{% if editing %}<input type="hidden" name="id" value="{{ editing.id }}"><button class="btn btn--primary" name="action" value="edit">{{ t('Save') }}</button><a href="/administration/showtimes">{{ t('Cancel') }}</a>{% else %}<button class="btn btn--primary">{{ t('Add showtime') }}</button>{% endif %}</form></details>
+<form class="filters" method="get" action="/administration/showtimes">
+  <label>{{ t('Period') }}<select name="when">{% for v, label in [('upcoming','Upcoming'),('past','Past'),('all','All')] %}<option value="{{ v }}" {% if filters.when == v %}selected{% endif %}>{{ t(label) }}</option>{% endfor %}</select></label>
+  <label>{{ t('Date') }}<input type="date" name="day" value="{{ filters.day }}"></label>
+  <label>{{ t('Room') }}<select name="f_room"><option value="">{{ t('All rooms') }}</option>{% for r in rooms %}<option value="{{ r.id }}" {% if filters.f_room == r.id|string %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></label>
+  <label>{{ t('Movie') }}<select name="f_movie"><option value="">{{ t('All movies') }}</option>{% for m in all_movies %}<option value="{{ m.id }}" {% if filters.f_movie == m.id|string %}selected{% endif %}>{{ m.display_title }}</option>{% endfor %}</select></label>
+  <button class="btn btn--ghost">{{ t('Apply filters') }}</button>
+  <a class="btn btn--quiet" href="/administration/showtimes">{{ t('Clear') }}</a>
+</form>
+{% for day, items in groups.items() %}
+<h2 class="day-head">{{ day|day_label(now.date()) }} <bdi dir="ltr">{{ day.isoformat() }}</bdi></h2>
+<ul class="rows">{% for s in items %}
+  <li><div class="rows__time"><b dir="ltr">{{ s.starts_at|time_label }}</b></div>
+    <div class="rows__main"><bdi translate="no">{{ s.movie.display_title }}</bdi><small><bdi translate="no">{{ s.room.name }}</bdi> · <bdi dir="ltr">{{ s.ticket_price_cents|money }}</bdi> · <bdi dir="ltr">{{ s.reserved_count }} / {{ s.total_seats }}</bdi> {{ t('Reserved') }}</small></div>
+    {% set st = 'cancelled' if s.status != 'scheduled' else ('ended' if s.ends_at <= now else 'scheduled') %}
+    <em class="status status--{{ st }}">{{ t({'scheduled':'Scheduled','cancelled':'Cancelled','ended':'Ended'}[st]) }}</em>
+    <div class="rows__actions">{% if s.status == 'scheduled' %}
+      {% if s.available_count < s.total_seats %}<small>{{ t('Locked: has bookings') }}</small>
+      {% else %}<a class="btn btn--ghost" href="/administration/showtimes?edit={{ s.id }}">{{ t('Edit') }}</a>
+      <form method="post" data-question="{{ t('Cancel this showtime?') }}" onsubmit="return confirm(this.dataset.question)"><input type="hidden" name="id" value="{{ s.id }}"><button class="btn btn--quiet" name="action" value="cancel">{{ t('Cancel showtime') }}</button></form>{% endif %}
+    {% endif %}</div></li>
+{% endfor %}</ul>
+{% else %}{{ empty_state(t('No showtimes match'), t('Change the filters or add a showtime.')) }}{% endfor %}
+{% if truncated %}<p class="note">{{ t('Showing the first 200. Narrow the filters to see more.') }}</p>{% endif %}
+</div>{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "partials/icon.html" import icon %}
+{% from "partials/media.html" import poster, showtime_row, empty_state with context %}
+{% block title %}{{ movie.display_title }} — CineBook Studio{% endblock %}
+{% block description %}{{ movie.display_description or (movie.display_title ~ ' — showtimes and seat availability at CineBook Studio.') }}{% endblock %}
+{% block body_class %}page-detail{% endblock %}
+{% block main %}
+{% set backdrop = artwork_url(movie.backdrop_path) %}
+{% set badge = artwork_badge(movie.poster_path, movie.backdrop_path) %}
+<section class="detail-hero" {% if not backdrop %}data-fallback="{{ movie.id % 4 }}"{% endif %}
+         style="--focus-d: {{ movie.focus('desktop') }}; --focus-m: {{ movie.focus('mobile') }}; --zoom-d: {{ movie.zoom('desktop') }}; --zoom-m: {{ movie.zoom('mobile') }}">
+  <div class="detail-hero__media" aria-hidden="true">
+    <div class="hero__fallback"></div>
+    {% if backdrop %}<img src="{{ backdrop }}" alt="" width="1920" height="1080" fetchpriority="high" decoding="async">{% endif %}
+  </div>
+  <div class="container detail-hero__inner">
+    <div class="detail-hero__poster">{{ poster(movie, eager=True) }}</div>
+    <div class="detail-hero__info is-entering">
+      <p class="hero__label" style="--i:0"><span class="hero__dot"></span>{{ t(movie.genre) }}
+        {% if badge %}<span class="badge badge--fan">{{ badge }}</span>{% endif %}</p>
+      <h1 class="hero__title hero__title--detail{% if movie.display_title|length > 28 %} is-long{% endif %}" style="--i:1">{{ movie.display_title }}</h1>
+      <ul class="hero__meta" style="--i:2" aria-label="Film details">
+        {% if movie.release_year %}<li><span class="sr-only">{{ t('Release year') }}</span> {{ movie.release_year }}</li>{% endif %}
+        <li>{{ icon('clock') }} {{ movie.duration_minutes|duration }}</li>
+        {% if movie.age_rating %}<li><span class="rating">{{ movie.age_rating }}</span></li>{% endif %}
+      </ul>
+      {% if movie.display_description %}<p class="hero__desc hero__desc--full" dir="auto" style="--i:3">{{ movie.display_description }}</p>{% endif %}
+      {# مساحة محجوزة للمعلومات المستقبلية: تظهر فقط عند وجود بيانات حقيقية في النموذج (لا اختراع للبيانات) #}
+      {% if movie.director %}<p class="hero__credit" style="--i:4"><span>Director</span> <bdi>{{ movie.display_director }}</bdi></p>{% endif %}
+      {% if movie.cast_names %}<p class="hero__credit" style="--i:4"><span>Cast</span> <bdi>{{ movie.display_cast }}</bdi></p>{% endif %}
+      {% if schedule %}<div class="hero__actions" style="--i:5"><a class="btn btn--primary btn--lg" href="#showtimes">{{ icon('ticket') }} {{ t('Book Tickets') }}</a></div>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section container" id="showtimes" aria-labelledby="showtimes-title">
+  <header class="section__head" data-reveal>
+    <h2 id="showtimes-title" class="section__title">Showtimes</h2>
+  </header>
+  {% if schedule %}
+    {% for day, items in schedule %}
+    <div class="day-group" data-reveal>
+      <h3 class="day-group__title">{{ day|day_label(today) }} <span>{{ '%s %d %s'|format(day.strftime('%A'), day.day, day.strftime('%B')) }}</span></h3>
+      <ul class="showtime-list">
+        {% for showtime in items %}{{ showtime_row(showtime, today, show_movie=False, link="/book/%d"|format(showtime.id), action=t('Book Tickets')) }}{% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  {% else %}
+    {{ empty_state("No upcoming showtimes", "This film has no scheduled showtimes yet.", "/movies", "Browse other films") }}
+  {% endif %}
+</section>
+{% endblock %}

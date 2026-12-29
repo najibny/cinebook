@@ -1,0 +1,42 @@
+{% extends "administration/layout.html" %}
+{% from "partials/media.html" import empty_state with context %}
+{% from "partials/icon.html" import icon %}
+{% block title %}Administration — CineBook Studio{% endblock %}
+{% block admin %}
+{% set st = data.stats %}
+<div class="admin-head"><h1>{{ t('Overview') }}</h1></div>
+{% set all = data.upcoming_showtimes %}
+<section class="stat-grid stat-grid--five kpis" aria-label="{{ t('Key figures') }}">
+  {% for ic, label, value, scope in [('chart','Revenue (confirmed)', st.revenue_cents|money, 'All time'), ('film','Movies', st.total_movies, 'In the catalog now'), ('calendar',"Today's showtimes", st.todays_showtimes, 'Today, excluding cancelled'), ('ticket','Confirmed bookings', st.confirmed_bookings, 'All time'), ('seat','Seats reserved (upcoming)', st.active_reserved_seats, 'Showtimes not yet started')] %}
+  <div class="stat">{{ icon(ic) }}<span>{{ t(label) }}</span><strong{% if loop.first %} dir="ltr"{% endif %}>{{ value }}</strong><small>{{ t(scope) }}</small></div>
+  {% endfor %}
+</section>
+{% if all %}
+{% set taken = all|sum(attribute='reserved_count') %}{% set seats = all|sum(attribute='total_seats') %}
+<div class="charts">
+  <section class="workspace-card">
+    <h2>{{ t('Upcoming occupancy') }}</h2>
+    <div class="ring" style="--p:{{ 100 * taken / seats if seats else 0 }}" aria-hidden="true"><b dir="ltr">{{ '%.1f' % (100 * taken / seats if seats else 0) }}%</b></div>
+    <p><bdi dir="ltr">{{ taken }} / {{ seats }}</bdi> {{ t('Seats booked') }}</p>
+  </section>
+  <section class="workspace-card">
+    <h2>{{ t('Reserved seats by show date') }}</h2>
+    <ul class="bars">{% set days = [] %}{% for s in all %}{% if s.starts_at.date() not in days %}{% set _ = days.append(s.starts_at.date()) %}{% endif %}{% endfor %}
+    {% for d in days[:7] %}{% set ns = namespace(r=0, c=0) %}{% for s in all if s.starts_at.date() == d %}{% set ns.r = ns.r + s.reserved_count %}{% set ns.c = ns.c + s.total_seats %}{% endfor %}
+      <li><span>{{ d|day_label(today) }}</span><i aria-hidden="true"><i style="width:{{ 100 * ns.r / ns.c if ns.c else 0 }}%"></i></i><bdi dir="ltr">{{ ns.r }} / {{ ns.c }}</bdi></li>
+    {% endfor %}</ul>
+  </section>
+</div>
+{% endif %}
+<section class="workspace-card">
+  <h2>{{ t('Upcoming showtimes') }}</h2>
+  {% if all %}
+  <ul class="shows">{% for s in all[:6] %}
+    <li><div class="shows__when"><b dir="ltr">{{ s.starts_at|time_label }}</b><small>{{ s.starts_at|day_label(today) }}</small></div>
+      <div class="shows__main"><bdi translate="no">{{ s.movie.display_title }}</bdi><small><bdi translate="no">{{ s.room.name }}</bdi></small></div>
+      <div class="shows__seats"><small>{{ t('Reserved') }} <bdi dir="ltr">{{ s.reserved_count }} / {{ s.total_seats }}</bdi></small><progress max="{{ s.total_seats }}" value="{{ s.reserved_count }}" aria-label="{{ t('Reserved') }}"></progress></div></li>
+  {% endfor %}</ul>
+  {% else %}{{ empty_state(t('No upcoming showtimes'), t('Scheduled showtimes will appear here.')) }}{% endif %}
+</section>
+<p><em class="badge">{{ t('Planned') }}</em> {{ t('Reports') }}</p>
+{% endblock %}

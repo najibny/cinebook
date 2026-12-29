@@ -1,0 +1,27 @@
+{% from "partials/icon.html" import icon %}
+{# قائمة جانبية موحّدة: الروابط العاملة فقط تظهر كروابط؛ الميزات المخططة تظهر معطّلة وموسومة Planned #}
+<aside class="sidebar" id="workspace-sidebar" data-sidebar>
+  <div class="sidebar__head">
+    <a class="brand" href="/" aria-label="CineBook Studio — customer site">{{ icon('logo', 'brand__mark') }}<span class="brand__word">CineBook<span>Studio</span></span></a>
+    <button type="button" class="icon-btn sidebar__close" data-sidebar-close aria-label="Close menu">{{ icon('close') }}</button>
+  </div>
+{% if workspace == 'reception' %}
+  <p class="sidebar__section">{{ t('Workspaces') }}</p>
+  <nav class="sidebar__nav" aria-label="Workspaces">
+    <a href="/reception" {% if workspace == 'reception' %}aria-current="page"{% endif %}>{{ icon('ticket') }}<span>{{ t('Reception') }}</span></a>
+    <a href="/administration" {% if workspace == 'administration' %}aria-current="page"{% endif %}>{{ icon('shield') }}<span>{{ t('Administration') }}</span></a>
+  </nav>
+  <p class="sidebar__section">{{ t('Reception tools') }}</p>
+  <nav class="sidebar__nav" aria-label="{{ t('Reception tools') }}">
+    <a href="/reception#lookup">{{ icon('search') }}<span>{{ t('Booking lookup') }}</span></a>
+    <a href="/reception#today">{{ icon('calendar') }}<span>{{ t("Today's showtimes") }}</span></a>
+  </nav>
+{% else %}
+<nav class="sidebar__nav">{% for href,ic,label in [('/administration','shield','Overview'),('/administration/movies','film','Movies'),('/administration/featured','logo','Homepage'),('/administration/rooms','room','Rooms'),('/administration/showtimes','calendar','Showtimes'),('/administration/snacks','popcorn','Snacks')] %}<a href="{{ href }}" title="{{ t(label) }}" aria-label="{{ t(label) }}" {% if request.url.path == href %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ t(label) }}</span></a>{% endfor %}</nav>
+{% endif %}
+  <a class="sidebar__back" href="/">{{ icon('chevron-left') }} <span>{{ t('Back to cinema site') }}</span></a>
+  <form method="post" action="/staff/logout">
+    <button type="submit" class="sidebar__back" title="{{ t('Log out') }}" aria-label="{{ t('Log out') }}" style="width:100%;background:none;border:0;font-family:inherit;cursor:pointer">{{ icon('close') }} <span>{{ t('Log out') }}</span></button>
+  </form>
+</aside>
+<div class="sidebar-scrim" data-sidebar-close hidden></div>

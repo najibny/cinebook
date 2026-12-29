@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% from "partials/icon.html" import icon %}
+{% from "partials/media.html" import empty_state with context %}
+{% block title %}{{ t('Reception') }} — CineBook Studio{% endblock %}
+{% block body_class %}workspace{% endblock %}
+{% block header %}{% endblock %}{% block bottom_nav %}{% endblock %}{% block footer %}{% endblock %}
+{% block main %}
+<div class="workspace-shell">
+  {% include "partials/workspace_sidebar.html" %}
+  <div class="workspace-main">
+    <div class="workspace-tools">
+      <button type="button" class="icon-btn workspace-top__menu" data-sidebar-open aria-label="{{ t('Open menu') }}" aria-controls="workspace-sidebar">{{ icon('menu') }}</button>
+      <a class="lang-switch" href="{{ lang_url }}">{{ 'English' if get_lang()=='ar' else 'العربية' }}</a>
+    </div>
+    <header class="workspace-top"><h1>{{ t('Reception') }}</h1></header>
+
+    <div class="desk-stats kpis">{% for label, n in stats %}<div>{{ icon(['ticket','seat','check','calendar'][loop.index0]) }}<b dir="ltr">{{ n }}</b><span>{{ t(label) }}</span></div>{% endfor %}</div>
+    <div class="desk">
+    <div class="desk__main">
+    <section class="workspace-card" id="lookup">
+      <h2>{{ t('Check a ticket') }}</h2>
+      <form class="lookup" method="get" action="/reception#result" data-lookup>
+        {% if selected %}<input type="hidden" name="showtime" value="{{ selected.id }}">{% endif %}
+        <label class="book-field"><span>{{ t('Booking reference') }}</span><input name="ref" dir="ltr" value="{{ ref }}" placeholder="CB-XXXXXX" required maxlength="80" autocomplete="off" autocapitalize="characters" data-ref></label>
+        <button class="btn btn--primary" type="submit">{{ icon('search') }} {{ t('Search') }}</button>
+      </form>
+      <div class="scanner" data-scanner hidden
+           data-l-denied="{{ t('Camera unavailable. Scan from a photo or type the reference.') }}"
+           data-l-none="{{ t('No QR code found in that image.') }}">
+        <div class="scanner__actions">
+          <button type="button" class="btn btn--ghost" data-scan-start>{{ t('Scan with camera') }}</button>
+          <label class="btn btn--ghost">{{ t('Scan from a photo') }}<input type="file" accept="image/*" class="sr-only" data-scan-file></label>
+          <button type="button" class="btn btn--quiet" data-scan-stop hidden>{{ t('Stop camera') }}</button>
+        </div>
+        <p class="note">{{ t('Point the camera at the ticket QR code. A USB scanner can type straight into the reference box.') }}</p>
+        <video playsinline muted hidden data-scan-video></video>
+        <p role="status" data-scan-message></p>
+      </div>
+
+
+    <div id="result">
+    {% if ref and not found %}
+      <div class="alert alert--error" role="alert">{{ t('No booking exists with this reference.') }} <bdi dir="ltr" translate="no">{{ ref }}</bdi></div>
+    {% elif found %}
+      {% set messages = {'ready':'Valid ticket. Verify the details, then check in.', 'checked_in':'Already checked in.', 'cancelled':'This booking is cancelled. Do not admit.', 'show_cancelled':'This showtime is cancelled.', 'other_day':'This ticket is for a later date. Check-in opens on the day of the show.', 'ended':'This show has ended.'} %}
+      {% set labels = {'ready':'Ready for check-in', 'checked_in':'Checked in', 'cancelled':'Cancelled', 'show_cancelled':'Showtime cancelled', 'other_day':'Wrong show day', 'ended':'Show ended'} %}
+      <article class="result result--{{ 'done' if done else state }}">
+        <div class="result__state" role="alert">
+          <strong>{{ t(labels[state]) }}</strong>
+          <span>{{ t('Check-in successful. Enjoy the film.') if done else t(messages[state]) }}</span>
+        </div>
+        <h2><bdi translate="no">{{ found.showtime.movie.display_title }}</bdi></h2>
+        <dl>
+          <div><dt>{{ t('Customer name') }}</dt><dd><bdi translate="no">{{ found.customer_name }}</bdi></dd></div>
+          <div><dt>{{ t('Date and time') }}</dt><dd><bdi dir="ltr">{{ found.showtime.starts_at.strftime('%Y-%m-%d %H:%M') }}</bdi></dd></div>
+          <div><dt>{{ t('Room') }}</dt><dd><bdi translate="no">{{ found.showtime.room.name }}</bdi></dd></div>
+          <div class="result__seats"><dt>{{ t('Seats') }}</dt><dd><bdi dir="ltr" translate="no">{{ found.seat_labels|join(', ') }}</bdi></dd></div>
+          <div><dt>{{ t('Booking reference') }}</dt><dd><bdi dir="ltr" translate="no">{{ found.booking_reference }}</bdi></dd></div>
+          <div><dt>{{ t('Total price') }}</dt><dd><bdi dir="ltr">{{ found.total_cents|money }}</bdi></dd></div>
+          <div><dt>{{ t('Tickets') }}</dt><dd>{{ found.seat_count }}</dd></div>
+          <div><dt>{{ t('Booking status') }}</dt><dd>{{ t('Confirmed' if found.status == 'confirmed' else 'Cancelled') }}</dd></div>
+          <div><dt>{{ t('Admission') }}</dt><dd>{% if found.checked_in_at %}{{ t('Checked in') }} <bdi dir="ltr">{{ found.checked_in_at.strftime('%Y-%m-%d %H:%M') }}</bdi>{% else %}{{ t('Not checked in') }}{% endif %}</dd></div>
+        </dl>
+        {% if found.snacks %}
+        <div class="result__snacks">
+          <h3>{{ t('Snacks & drinks') }}
+            <span class="status status--{{ 'ended' if found.status == 'cancelled' else ('scheduled' if found.snacks_collected_at else 'pending') }}">{{ t('Cancelled' if found.status == 'cancelled' else ('Collected' if found.snacks_collected_at else 'Pending')) }}</span></h3>
+          <ul class="snack-lines">{% for line in found.snacks %}<li><span><bdi translate="no">{{ line.name_ar if get_lang() == 'ar' else line.name_en }}</bdi> <bdi dir="ltr">× {{ line.quantity }}</bdi></span><bdi dir="ltr">{{ line.line_cents|money }}</bdi></li>{% endfor %}</ul>
+          {% if found.snacks_collected_at %}<p class="note">{{ t('Collected') }} <bdi dir="ltr">{{ found.snacks_collected_at.strftime('%Y-%m-%d %H:%M') }}</bdi></p>{% endif %}
+          {% if collectable %}
+          <form method="post" action="/reception/collect-snacks">
+            <input type="hidden" name="reference" value="{{ found.booking_reference }}">
+            <input type="hidden" name="showtime" value="{{ selected.id if selected else 0 }}">
+            <button class="btn btn--ghost" type="submit">{{ t('Mark snacks collected') }}</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endif %}
+        <div class="ticket-actions">
+          {% if state == 'ready' %}
+          <form method="post" action="/reception/check-in">
+            <input type="hidden" name="reference" value="{{ found.booking_reference }}">
+            <input type="hidden" name="showtime" value="{{ selected.id if selected else 0 }}">
+            <button class="btn btn--primary btn--lg" type="submit">{{ t('Check in') }}</button>
+          </form>
+          {% endif %}
+          <a class="btn btn--ghost" href="/tickets/{{ found.booking_reference }}?key={{ key }}">{{ t('Open ticket') }}</a>
+        </div>
+      </article>
+    {% endif %}
+    </div>
+    </section>
+    </div>
+    <div class="desk__side">
+    <section class="workspace-card" id="today">
+      <h2>{{ t("Today's showtimes") }}</h2>
+      {% if todays %}
+      <ul class="desk-list showcards">
+        {% for s in todays %}
+        <li><a href="/reception?showtime={{ s.id }}#bookings" {% if selected and s.id == selected.id %}aria-current="true"{% endif %}>
+          <b dir="ltr">{{ s.starts_at|time_label }}</b>
+          <span><bdi translate="no">{{ s.movie.display_title }}</bdi><small><bdi translate="no">{{ s.room.name }}</bdi></small></span>
+          {% if now < s.starts_at <= soon %}<strong class="soon">{{ t('Starting soon') }}</strong>{% endif %}
+          <em><span>{{ t('Seats booked') }}<bdi dir="ltr">{{ s.reserved_count }} / {{ s.total_seats }}</bdi></span><span>{{ t('Bookings') }}<bdi>{{ counts[s.id][0] }}</bdi></span><span>{{ t('Checked in') }}<bdi>{{ counts[s.id][1] }}</bdi></span></em></a>
+          {% if s.starts_at > now and s.available_count > 0 %}<a class="btn btn--primary" href="/book/{{ s.id }}">{{ t('Book for customer') }}</a>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ empty_state(t('No showtimes today'), t('Add a showtime in Administration.'), '/administration/showtimes', t('Showtimes')) }}{% endif %}
+    </section>
+    {% if selected %}
+    <section class="workspace-card" id="bookings">
+      <h2>{{ t('Bookings') }} · <bdi dir="ltr">{{ selected.starts_at|time_label }}</bdi></h2>
+      {% if bookings %}
+      <ul class="desk-bookings">
+        {% for b in bookings %}
+        {% set st = 'cancelled' if b.status == 'cancelled' else ('checked_in' if b.checked_in_at else 'confirmed') %}
+        <li>
+          <div class="desk-bookings__top"><b dir="ltr" translate="no">{{ b.booking_reference }}</b><bdi translate="no">{{ b.customer_name }}</bdi></div>
+          <p>{{ t('Seats') }}: <bdi dir="ltr" translate="no">{{ b.seat_labels|join(', ') }}</bdi> · {{ t('Tickets') }}: {{ b.seat_count }}</p>
+          {% if b.snacks %}<p>{% for line in b.snacks %}<bdi translate="no">{{ line.name_ar if get_lang() == 'ar' else line.name_en }}</bdi> <bdi dir="ltr">× {{ line.quantity }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %} — {{ t('Collected' if b.snacks_collected_at else 'Pending') }}</p>{% endif %}
+          <div class="desk-bookings__foot">
+            <span class="status status--{{ 'cancelled' if st == 'cancelled' else 'confirmed' }}">{{ t('Cancelled' if st == 'cancelled' else 'Confirmed') }}</span>
+            {% if st != 'cancelled' %}<span class="status status--{{ 'checked_in' if b.checked_in_at else 'pending' }}">{{ t('Checked in' if b.checked_in_at else 'Not checked in') }}</span>{% endif %}
+            <a class="btn btn--ghost" href="/reception?showtime={{ selected.id }}&ref={{ b.booking_reference }}#result">{{ t('View details') }}</a>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ empty_state(t('No bookings yet'), t('Bookings for this showtime will appear here.')) }}{% endif %}
+    </section>
+    {% endif %}
+
+
+    </div>
+    </div>
+    <section class="workspace-card" id="day">
+      <h2>{{ t("Today's bookings") }}</h2>
+      <div class="desk-tools">
+        <input type="search" data-q aria-label="{{ t('Search') }}" placeholder="{{ t('Booking reference or customer name') }}">
+        {% for v, label in [('', 'All'), ('waiting', 'Waiting for entry'), ('in', 'Checked in'), ('cancelled', 'Cancelled')] %}<button type="button" class="btn btn--ghost" data-f="{{ v }}" aria-pressed="{{ 'true' if not v else 'false' }}">{{ t(label) }}</button>{% endfor %}
+      </div>
+      {% for b in day_bookings %}{% set st = 'cancelled' if b.status == 'cancelled' else ('in' if b.checked_in_at else 'waiting') %}
+      <details class="desk-row" data-st="{{ st }}" data-s="{{ b.booking_reference }} {{ b.customer_name }}">
+        <summary><b dir="ltr" translate="no">{{ b.booking_reference }}</b><bdi translate="no">{{ b.customer_name }}</bdi><span>{{ t({'cancelled':'Cancelled','in':'Checked in','waiting':'Waiting for entry'}[st]) }}</span></summary>
+        <p><bdi translate="no">{{ b.showtime.movie.display_title }}</bdi> | <bdi dir="ltr">{{ b.showtime.starts_at|time_label }}</bdi> | <bdi translate="no">{{ b.showtime.room.name }}</bdi></p>
+        <p>{{ t('Seats') }}: <bdi dir="ltr" translate="no">{{ b.seat_labels|join(', ') }}</bdi></p>
+        <a class="btn btn--ghost" href="/tickets/{{ b.booking_reference }}?key={{ keys[b.id] }}">{{ t('Open ticket') }}</a>
+      </details>
+      {% else %}{{ empty_state(t('No bookings yet'), t("Today's bookings will appear here.")) }}{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => { let f = ''; const q = document.querySelector('[data-q]'), buttons = document.querySelectorAll('[data-f]');
+  const run = () => document.querySelectorAll('.desk-row').forEach((r) => { r.hidden = (f && r.dataset.st !== f) || !r.dataset.s.toLowerCase().includes(q.value.trim().toLowerCase()); });
+  q.addEventListener('input', run);
+  buttons.forEach((b) => b.addEventListener('click', () => { f = b.dataset.f; buttons.forEach((x) => x.setAttribute('aria-pressed', x === b)); run(); }));
+})();
+</script>
+<script src="{{ static('js/vendor/jsQR.js') }}" defer></script>
+<script src="{{ static('js/scanner.js') }}?v={{ asset_v }}" defer></script>
+{% endblock %}

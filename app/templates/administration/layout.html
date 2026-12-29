@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/icon.html" import icon %}
+{% block body_class %}workspace{% endblock %}
+{% block header %}{% endblock %}{% block bottom_nav %}{% endblock %}{% block footer %}{% endblock %}
+{% block main %}{% set workspace = 'administration' %}
+<div class="workspace-shell" id="shell">
+  {% include "partials/workspace_sidebar.html" %}
+  <div class="workspace-main">
+    <div class="workspace-tools">
+      <button type="button" class="icon-btn workspace-top__menu" data-sidebar-open aria-label="{{ t('Open menu') }}">{{ icon('menu') }}</button>
+      <button type="button" class="icon-btn collapse-btn" id="collapse" aria-label="{{ t('Collapse or expand sidebar') }}">{{ icon('menu') }}</button>
+      <a class="lang-switch" href="{{ lang_url }}">{{ 'English' if get_lang()=='ar' else 'العربية' }}</a>
+    </div>
+    {% block admin %}{% endblock %}
+  </div>
+</div>
+<script>
+(()=>{const s=document.getElementById('shell'),key='adminCollapsed';
+try{s.classList.toggle('collapsed',localStorage.getItem(key)==='1')}catch(e){}
+document.getElementById('collapse').onclick=()=>{const v=s.classList.toggle('collapsed');try{localStorage.setItem(key,v?'1':'0')}catch(e){}}})();
+</script>{% endblock %}

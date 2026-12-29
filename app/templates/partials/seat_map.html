@@ -1,0 +1,95 @@
+{#
+  seat_map(seat_map, unit_price_cents, max_seats)
+  مكوّن بصري قابل لإعادة الاستخدام لقاعة السينما: شاشة منحنية متوهجة، حروف الصفوف، مقاعد بمسند ظهر،
+  ثلاث حالات (available / selected / reserved) ووسيلة إيضاح. السلوك في static/js/seatmap.js.
+  seat_map هنا هو الكائن الراجع من showtime_service.get_seat_map (بيانات حقيقية من قاعدة البيانات).
+#}
+{% from "partials/icon.html" import icon %}
+{% macro seat_map(seat_map, unit_price_cents, max_seats, currency_symbol='$', preselected=[], name='', snacks=[], quantities={}, max_quantity=10) -%}
+{%- set letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' -%}
+{%- set aisle = (seat_map.seats_per_row // 2) if seat_map.seats_per_row >= 10 else 0 -%}
+{%- set reserved = seat_map.reserved_labels -%}
+<div class="seatmap seatmap--book" data-seatmap data-preselected="{{ preselected|join(',') }}"
+  data-l-available="{{ t('available') }}" data-l-selected="{{ t('selected') }}" data-l-seat="{{ t('Seat') }}" data-l-max="{{ t('You can select up to {n} seats.').format(n=max_seats) }}" data-unit-price="{{ unit_price_cents }}" data-max="{{ max_seats }}" data-currency="{{ settings.currency }}">
+  <div class="seatmap__screen" aria-hidden="true">
+    <svg viewBox="0 0 640 70" preserveAspectRatio="none"><defs><linearGradient id="screenLine" x1="0" x2="1"><stop offset="0" stop-color="#597FB9" stop-opacity="0"/><stop offset=".5" stop-color="#E8EEF8"/><stop offset="1" stop-color="#597FB9" stop-opacity="0"/></linearGradient></defs>
+      <path d="M12 58 Q320 -8 628 58" fill="none" stroke="url(#screenLine)" stroke-width="5" stroke-linecap="round"/></svg>
+    <span>{{ t('Screen') }}</span>
+  </div>
+
+  <div class="seatmap__scroll" dir="ltr" role="region" aria-label="{{ t('Seat map') }}" tabindex="0">
+    <div class="seatmap__grid">
+      {% for r in range(seat_map.row_count) %}
+      {%- set letter = letters[r] -%}
+      <div class="seatmap__row" role="group" aria-label="{{ t('Row') }} {{ letter }}">
+        <span class="seatmap__letter" aria-hidden="true">{{ letter }}</span>
+        {% for n in range(1, seat_map.seats_per_row + 1) %}
+          {%- set label = letter ~ n -%}
+          {% if aisle and n == aisle + 1 %}<span class="seat-aisle" aria-hidden="true"></span>{% endif %}
+          {% if label in reserved %}
+          <button type="button" class="seat" data-seat="{{ label }}" data-state="reserved" disabled aria-label="{{ t('Seat') }} {{ label }}, {{ t('reserved') }}"><span class="seat__shape"></span></button>
+          {% else %}
+          <button type="button" class="seat" data-seat="{{ label }}" data-state="available" aria-pressed="false" aria-label="{{ t('Seat') }} {{ label }}, {{ t('available') }}"><span class="seat__shape"></span></button>
+          {% endif %}
+        {% endfor %}
+        <span class="seatmap__letter" aria-hidden="true">{{ letter }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <p class="seatmap__swipe">{{ t('Swipe sideways to see all seats.') }}</p>
+
+  <ul class="seatmap__legend" aria-label="Legend">
+    <li><span class="seat seat--legend" data-state="available"><span class="seat__shape"></span></span> {{ t('Available') }}</li>
+    <li><span class="seat seat--legend" data-state="selected"><span class="seat__shape"></span></span> {{ t('Selected') }}</li>
+    <li><span class="seat seat--legend" data-state="reserved"><span class="seat__shape"></span></span> {{ t('Reserved') }}</li>
+  </ul>
+
+  {% if snacks %}
+  <section class="snacks" aria-labelledby="snacks-title">
+    <h2 id="snacks-title">{{ t('Snacks & drinks') }} <small>{{ t('Optional') }}</small></h2>
+    <ul>
+      {% for item in snacks %}
+      {% set label = item.name_ar if get_lang() == 'ar' else item.name_en %}
+      <li data-snack data-price="{{ item.price_cents }}">
+        <span class="snacks__icon">{{ icon(item.icon) }}</span>
+        <span class="snacks__name"><b translate="no" data-snack-name>{{ label }}</b><bdi dir="ltr">{{ item.price_cents|money }}</bdi></span>
+        <span class="stepper" dir="ltr">
+          <button type="button" data-step="-1" aria-label="{{ t('Remove one') }} {{ label }}">−</button>
+          <input type="hidden" name="snack_id" value="{{ item.id }}">
+          <input type="text" inputmode="numeric" name="snack_qty" value="{{ quantities.get(item.id, 0) }}" data-max="{{ max_quantity }}" data-id="{{ item.id }}" readonly aria-label="{{ t('Quantity') }} {{ label }}">
+          <button type="button" data-step="1" aria-label="{{ t('Add one') }} {{ label }}">+</button>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <aside class="seatmap__summary glass" aria-label="{{ t('Ticket summary') }}">
+    <div class="seatmap__summary-head"><h3>{{ t('Your selection') }}</h3></div>
+    <p class="seatmap__empty" data-summary-empty>{{ t('No seats selected yet. Choose up to {n}.').format(n=max_seats) }}</p>
+    <ul class="seatmap__chosen" dir="ltr" data-summary-list></ul>
+    <dl class="seatmap__totals">
+      <div><dt>{{ t('Ticket price') }}</dt><dd><bdi dir="ltr">{{ unit_price_cents|money }}</bdi></dd></div>
+      <div><dt>{{ t('Seats') }}</dt><dd data-summary-count>0</dd></div>
+      <div><dt>{{ t('Ticket subtotal') }}</dt><dd dir="ltr" data-summary-tickets>{{ 0|money }}</dd></div>
+      <div data-snack-block hidden><dt>{{ t('Snack subtotal') }}</dt><dd dir="ltr" data-summary-snack-total>{{ 0|money }}</dd></div>
+      <div class="seatmap__grand"><dt>{{ t('Total') }}</dt><dd dir="ltr" data-summary-total>{{ 0|money }}</dd></div>
+    </dl>
+    <ul class="snack-lines" data-summary-snacks></ul>
+    <div data-summary-inputs></div>
+    <label class="book-field"><span>{{ t('Your name') }}</span>
+      <input type="text" name="customer_name" value="{{ name }}" maxlength="100" required autocomplete="name"
+             data-required-message="{{ t('Enter your name.') }}"></label>
+    <button class="btn btn--primary btn--block" type="submit" data-confirm>{{ t('Confirm booking') }}</button>
+    <noscript><p class="seatmap__fine">{{ t('JavaScript is needed to select seats.') }}</p></noscript>
+    <p class="seatmap__fine">{{ t('No online payment. Pay at the cinema desk.') }}</p>
+  </aside>
+  <div class="seatbar" data-seatbar hidden>
+    <span>{{ t('Seats') }}: <b data-bar-count>0</b> · <b dir="ltr" data-bar-total></b></span>
+    <button type="button" class="btn btn--primary" data-bar-go>{{ t('Continue') }}</button>
+  </div>
+</div>
+{%- endmacro %}

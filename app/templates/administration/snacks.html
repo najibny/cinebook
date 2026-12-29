@@ -1,0 +1,24 @@
+{% extends "administration/layout.html" %}
+{% from "partials/icon.html" import icon %}
+{% block title %}{{ t('Snack menu') }} — CineBook Studio{% endblock %}
+{% block admin %}<div class="admin">
+<div class="admin-head"><h1>{{ t('Snack menu') }}</h1></div>
+{% if error %}<p class="alert alert--error" role="alert">{{ t(error) }}</p>{% endif %}
+{% if saved %}<p class="alert alert--success" role="status">{{ t('Saved') }}</p>{% endif %}
+{% macro fields(item, v) %}
+<label>{{ t('English name') }}<input name="name_en" dir="ltr" maxlength="60" required value="{{ v.get('name_en', item.name_en if item else '') }}"></label>
+<label>{{ t('Arabic name') }}<input name="name_ar" dir="rtl" maxlength="60" required value="{{ v.get('name_ar', item.name_ar if item else '') }}"></label>
+<label>{{ t('Price') }}<input name="price" type="number" step="0.01" min="0.01" max="1000" required value="{{ v.get('price', '%.2f'|format(item.price_cents / 100) if item else '') }}"></label>
+<label>{{ t('Icon') }}<select name="icon"><option value="popcorn">{{ t('Food') }}</option><option value="cup" {% if item and item.icon == 'cup' %}selected{% endif %}>{{ t('Drink') }}</option></select></label>
+<label class="check"><input type="checkbox" name="available" value="1" {% if not item or item.available %}checked{% endif %}> {{ t('Available to customers') }}</label>
+{% endmacro %}
+<details class="panel" {% if error and not values.get('id') %}open{% endif %}><summary>{{ t('Add item') }}</summary>
+  <form class="admin" method="post">{{ fields(none, values if not values.get('id') else {}) }}<button class="btn btn--primary">{{ t('Add item') }}</button></form></details>
+<div class="room-grid">{% for item in snacks %}
+<article class="panel">
+  <h2>{{ icon(item.icon) }} <bdi translate="no">{{ item.name_ar if get_lang() == 'ar' else item.name_en }}</bdi></h2>
+  <p><bdi dir="ltr">{{ item.price_cents|money }}</bdi> <span class="status status--{{ 'scheduled' if item.available else 'ended' }}">{{ t('Available' if item.available else 'Unavailable') }}</span></p>
+  <details {% if values.get('id') == item.id %}open{% endif %}><summary>{{ t('Edit') }}</summary>
+    <form class="admin" method="post"><input type="hidden" name="id" value="{{ item.id }}">{{ fields(item, values if values.get('id') == item.id else {}) }}<button class="btn btn--primary">{{ t('Save') }}</button></form></details>
+</article>{% endfor %}</div>
+</div>{% endblock %}

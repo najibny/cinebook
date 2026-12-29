@@ -1,0 +1,16 @@
+{% from "partials/icon.html" import icon %}
+<header class="site-header{% if overlay %} site-header--overlay{% endif %}" data-site-header>
+  <div class="container site-header__inner">
+    <a class="brand" href="/" aria-label="CineBook Studio — home">
+      {{ icon('logo', 'brand__mark') }}<span class="brand__word">CineBook<span>Studio</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/" {% if active == 'home' %}aria-current="page"{% endif %}>{{ t('Home') }}</a>
+      <a href="/movies" {% if active == 'movies' %}aria-current="page"{% endif %}>{{ t('Movies') }}</a>
+      <a href="/showtimes" {% if active == 'showtimes' %}aria-current="page"{% endif %}>{{ t('Showtimes') }}</a>
+      <a href="/my-booking" {% if active == 'my-booking' %}aria-current="page"{% endif %}>{{ t('My booking') }}</a>
+    </nav>
+    <a class="lang-switch" href="{{ lang_url }}">{% if get_lang() == 'ar' %}EN / <b>ع</b>{% else %}<b>EN</b> / ع{% endif %}</a>
+    <a class="lang-switch staff-link" href="/staff/login" style="gap:6px">👤<span class="staff-text">{{ t('Staff') }}</span></a>
+  </div>
+</header>

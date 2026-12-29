@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/icon.html" import icon %}
+{% from "partials/media.html" import movie_card, empty_state with context %}
+{% block title %}Movies — CineBook Studio{% endblock %}
+{% block main %}
+<section class="container page page--offset">
+  <header class="page-heading" data-reveal>
+    <p class="eyebrow">Catalog</p>
+    <h1>Movies</h1>
+    <p class="page-heading__sub">Every film in the cinema database. Films with upcoming showtimes come first.</p>
+  </header>
+
+  <form class="filters" method="get" action="/movies" role="search">
+    <label class="field field--search">
+      <span class="sr-only">Search by title</span>
+      {{ icon('search') }}
+      <input type="search" name="q" value="{{ q }}" placeholder="Search by title" autocomplete="off">
+    </label>
+    {% if genre %}<input type="hidden" name="genre" value="{{ genre }}">{% endif %}
+    <button class="btn btn--ghost btn--sm" type="submit">Search</button>
+  </form>
+  <nav class="chips" aria-label="Filter by genre">
+    <a class="chip" href="/movies{% if q %}?q={{ q|urlencode }}{% endif %}" {% if not genre %}aria-current="true"{% endif %}>All</a>
+    {% for g in genres %}
+    <a class="chip" href="/movies?genre={{ g|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}" {% if g|lower == genre|lower %}aria-current="true"{% endif %}>{{ g }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if listings %}
+  <div class="grid-cards">{% for listing in listings %}{{ movie_card(listing) }}{% endfor %}</div>
+  {% else %}
+  {{ empty_state("No movies match", "Try a different title or clear the genre filter.", "/movies", "Show all movies") }}
+  {% endif %}
+</section>
+{% endblock %}

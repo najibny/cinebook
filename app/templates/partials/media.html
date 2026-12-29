@@ -1,0 +1,76 @@
+{% from "partials/icon.html" import icon %}
+
+{# ملصق الفيلم: صورة حقيقية إن وُجدت الملف، وإلا بديل مصمم (لا يعتمد على أي خدمة خارجية) #}
+{% macro poster(movie, cls='', eager=False) -%}
+{%- set url = artwork_url(movie.poster_path) -%}
+{%- if url -%}
+<img class="poster {{ cls }}" src="{{ url }}" alt="Poster of {{ movie.display_title }}" width="400" height="600"
+     loading="{{ 'eager' if eager else 'lazy' }}" decoding="async" style="--focus: {{ artwork_focus(movie.poster_path, 'poster') }}">
+{%- else -%}
+{%- set pal = [['#1B2A40','#5b2236'],['#16263d','#2f4a73'],['#201a36','#6b2640'],['#12253a','#3b5b86']][movie.id % 4] -%}
+<div class="poster poster--fallback {{ cls }}" role="img" aria-label="Poster not available for {{ movie.display_title }}" style="--fb-a: {{ pal[0] }}; --fb-b: {{ pal[1] }}">
+  {{ icon('film', 'poster--fallback__icon') }}
+  <span class="poster--fallback__title">{{ movie.display_title }}</span>
+</div>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro movie_card(listing) -%}
+{%- set movie = listing.movie -%}
+{%- set badge = artwork_badge(movie.poster_path, movie.backdrop_path) -%}
+<article class="movie-card" data-reveal>
+  <a class="movie-card__poster" href="/movies/{{ movie.id }}" tabindex="-1" aria-hidden="true">
+    {{ poster(movie) }}
+    {% if badge %}<span class="badge badge--fan">{{ badge }}</span>{% endif %}
+  </a>
+  <div class="movie-card__body">
+    <h3 class="movie-card__title"><a href="/movies/{{ movie.id }}">{{ movie.display_title }}</a></h3>
+    <p class="movie-card__meta">{{ t(movie.genre) }}</p>
+    <p class="movie-card__meta">{% if movie.release_year %}<span>{{ movie.release_year }}</span> · {% endif %}<span>{{ movie.duration_minutes|duration }}</span>{% if movie.age_rating %} · <span class="rating">{{ movie.age_rating }}</span>{% endif %}</p>
+    <p class="movie-card__next">
+      {%- if listing.next_showtime -%}
+        Next · {{ listing.next_showtime.starts_at|day_label(today, short=True) }} {{ listing.next_showtime.starts_at|time_label }}
+      {%- else -%}
+        No upcoming shows
+      {%- endif -%}
+    </p>
+    <a class="link-arrow" href="/movies/{{ movie.id }}">Details {{ icon('arrow-right') }}</a>
+  </div>
+</article>
+{%- endmacro %}
+
+{# صف عرض: الوقت، الفيلم، الصالة، المقاعد المتبقية، السعر. "link" وجهة الصف (تفاصيل الفيلم أو معاينة المقاعد) #}
+{% macro showtime_row(showtime, today, show_movie=True, link=None, action='Choose seats') -%}
+{%- set state = availability_state(showtime) -%}
+{%- set pct = ((showtime.available_count / showtime.total_seats) * 100)|round|int -%}
+<li class="showtime-row" data-reveal>
+  <div class="showtime-row__time">
+    <strong>{{ showtime.starts_at|time_label }}</strong>
+    <span>{{ showtime.starts_at|day_label(today, short=True) }}</span>
+  </div>
+  <div class="showtime-row__what{% if show_movie %} has-thumb{% endif %}">
+    {% if show_movie %}{{ poster(showtime.movie, cls='thumb') }}{% endif %}
+    {% if show_movie %}<a class="showtime-row__movie" href="/movies/{{ showtime.movie_id }}">{{ showtime.movie.display_title }}</a>{% endif %}
+    <span class="showtime-row__room">{{ icon('room') }} {{ showtime.room.name }} · {{ t(showtime.room.room_type) }}</span>
+  </div>
+  <div class="showtime-row__seats" title="{{ t('{free} of {total} seats free').format(free=showtime.available_count, total=showtime.total_seats) }}">
+    <span class="avail avail--{{ state }}"><span style="width: {{ pct }}%"></span></span>
+    {% if state == 'sold_out' %}<span class="badge badge--danger">Sold out</span>
+    {% elif state == 'few' %}<span class="badge badge--warn">{{ t('Almost full · {n} left').format(n=showtime.available_count) }}</span>
+    {% else %}<span class="showtime-row__count">{{ showtime.available_count }} seats left</span>{% endif %}
+  </div>
+  <div class="showtime-row__price">{{ showtime.ticket_price_cents|money }}</div>
+  {% if link %}
+  <a class="btn btn--ghost btn--sm" href="{{ link }}" {% if state == 'sold_out' %}aria-disabled="true" tabindex="-1"{% endif %}>{{ action }} {{ icon('arrow-right') }}</a>
+  {% endif %}
+</li>
+{%- endmacro %}
+
+{% macro empty_state(title, text, action_href=None, action_label=None) -%}
+<div class="empty-state">
+  {{ icon('film', 'empty-state__icon') }}
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {% if action_href %}<a class="btn btn--ghost btn--sm" href="{{ action_href }}">{{ action_label }}</a>{% endif %}
+</div>
+{%- endmacro %}

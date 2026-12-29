@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "partials/seat_map.html" import seat_map as render_seat_map with context %}
+{% from "partials/media.html" import empty_state with context %}
+{% block title %}{{ t('Book Tickets') }} — CineBook Studio{% endblock %}
+{% block main %}
+<section class="container page page--offset">
+  <header class="page-heading">
+    <h1>{{ t('Book Tickets') }}</h1>
+    <p class="page-heading__sub"><bdi translate="no">{{ showtime.movie.display_title }}</bdi></p>
+  </header>
+
+  {% if error %}
+  <div class="alert alert--error" role="alert">
+    {% if error.code == 'seats_taken' %}{{ t('These seats were just taken. Please choose other seats:') }} <bdi dir="ltr" translate="no">{{ error.detail }}</bdi>
+    {% else %}{{ t('booking_error_' ~ error.code) }}{% endif %}
+  </div>
+  {% endif %}
+
+  {% if days %}
+  <div class="showpicker">
+    <h2 class="showpicker__label">{{ t('Choose a date') }}</h2>
+    <nav class="showpicker__days" aria-label="{{ t('Choose a date') }}">
+      {% for day, first in days %}
+      <a class="chip" href="/book/{{ first.id }}" {% if day == selected_day %}aria-current="true"{% endif %}>{{ day|day_label(today) }}</a>
+      {% endfor %}
+    </nav>
+    <h2 class="showpicker__label">{{ t('Choose a time') }}</h2>
+    <nav class="showpicker__times" aria-label="{{ t('Choose a time') }}">
+      {% for s in times %}
+      {% set body %}<b dir="ltr">{{ s.starts_at|time_label }}</b><span><bdi translate="no">{{ s.room.name }}</bdi> · {{ t(s.room.room_type) }}</span><span><bdi dir="ltr">{{ s.ticket_price_cents|money }}</bdi>{% if s.available_count == 0 %} · <em>{{ t('Sold out') }}</em>{% endif %}</span>{% endset %}
+      <a class="timecard{% if s.available_count == 0 %} timecard--full{% endif %}" href="/book/{{ s.id }}" {% if s.id == showtime.id %}aria-current="true"{% endif %}>{{ body }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+  {% endif %}
+
+  {% if bookable %}
+  <div class="seat-context">
+    <span>{{ showtime.starts_at|day_label(today) }} · {{ showtime.starts_at|time_label }}</span>
+    <span><bdi translate="no">{{ showtime.room.name }}</bdi> · {{ t(showtime.room.room_type) }}</span>
+    <span>{{ t('{free} of {total} seats free').format(free=seat_map.available_count, total=seat_map.total_seats) }}</span>
+  </div>
+  <form method="post" action="/book/{{ showtime.id }}">
+    {{ render_seat_map(seat_map, showtime.ticket_price_cents, max_seats, '$' if settings.currency == 'USD' else settings.currency ~ ' ', preselected, name, snacks, quantities, max_quantity) }}
+  </form>
+  {% else %}
+  {{ empty_state(t('This showtime can no longer be booked'), t('Choose another showtime.'), '/showtimes', t('Showtimes')) }}
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/seatmap.js') }}?v={{ asset_v }}" defer></script>{% endblock %}

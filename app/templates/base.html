@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="{{ get_lang() }}" dir="{{ 'rtl' if get_lang() == 'ar' else 'ltr' }}" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}CineBook Studio — cinema booking{% endblock %}</title>
+  <meta name="description" content="{% block description %}Discover films, browse showtimes and see seat availability at CineBook Studio.{% endblock %}">
+  <meta name="theme-color" content="#080D18">
+  <script>document.documentElement.className = 'js';</script>
+  <link rel="preload" href="{{ static('fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ static('fonts/oswald-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  {% for css in ['tokens', 'base', 'components', 'cinema', 'workspace', 'refine', 'final'] %}
+  <link rel="stylesheet" href="{{ static('css/' ~ css ~ '.css') }}?v={{ asset_v }}">
+  {% endfor %}
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% include "partials/sprite.html" %}
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% block header %}{% include "partials/header.html" %}{% endblock %}
+  <main id="main">{% block main %}{% endblock %}</main>
+  {% block footer %}{% include "partials/footer.html" %}{% endblock %}
+  {% block bottom_nav %}{% include "partials/bottom_nav.html" %}{% endblock %}
+  <div class="toast-region" aria-live="polite" data-toast-region></div>
+  <script src="{{ static('js/navigation.js') }}?v={{ asset_v }}" defer></script>
+  <script src="{{ static('js/motion.js') }}?v={{ asset_v }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

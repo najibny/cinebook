@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Staff Login — CineBook Studio{% endblock %}
+{% block header %}{% endblock %}{% block footer %}{% endblock %}{% block bottom_nav %}{% endblock %}
+{% block main %}<div class="login">
+<a class="lang-switch" href="?role={{ role }}&amp;lang={{ 'en' if get_lang()=='ar' else 'ar' }}">{{ 'English' if get_lang()=='ar' else 'العربية' }}</a>
+<form class="admin login-card" id="login" method="post" action="/staff/login" novalidate>
+<input type="hidden" name="role" value="{{ role }}">
+<strong>CineBook Studio</strong><h1>{{ t('Reception Login' if role == 'reception' else 'Administration Login') }}</h1>
+<label>{{ t('Username') }}<input name="username" autocomplete="username" required></label>
+<label>{{ t('Password') }}<input name="password" type="password" autocomplete="current-password" required></label>
+<label class="show"><input type="checkbox" onchange="this.form.password.type=this.checked?'text':'password'"> {{ t('Show password') }}</label>
+<p role="alert"{% if not error %} hidden{% endif %}>{{ t(error) if error else '' }}</p>
+<button>{{ t('Log in') }}</button>
+<a href="/staff/login?role=administration">{{ t('Administration') }}</a> <a href="/staff/login?role=reception">{{ t('Reception') }}</a>
+<a href="/">{{ t('Back to cinema site') }}</a>
+</form></div>
+<script>
+document.getElementById('login').onsubmit=e=>{const f=e.target,m=f.querySelector('[role=alert]');
+if(f.username.value.trim()&&f.password.value)return;
+e.preventDefault();m.textContent={{ t('Enter your username and password.')|tojson }};m.hidden=false};
+</script>{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "partials/icon.html" import icon %}
+{% from "partials/media.html" import poster, movie_card, showtime_row, empty_state with context %}
+{% block title %}CineBook Studio — now showing{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% macro hero_layer(item, active) -%}
+<div class="hero__layer{% if active %} is-active{% endif %}" data-layer {% if not item or not item.backdrop_url %}data-fallback="{{ item.movie.id % 4 if item else 0 }}"{% endif %}
+     {% if item %}style="--focus-d: {{ item.movie.focus('desktop') }}; --focus-m: {{ item.movie.focus('mobile') }}; --zoom-d: {{ item.movie.zoom('desktop') }}; --zoom-m: {{ item.movie.zoom('mobile') }}"{% endif %}>
+  <div class="hero__fallback"></div>
+  {% if item and item.backdrop_url %}<img src="{{ item.backdrop_url }}" alt="" width="1920" height="1080" fetchpriority="high" decoding="async">
+  {% else %}<img alt="" width="1920" height="1080" decoding="async">{% endif %}
+</div>
+{%- endmacro %}
+
+{% block main %}
+{% if hero %}
+{% set first = hero[0] %}{% set movie = first.movie %}{% set nxt = first.next_showtime %}
+{% set badge = artwork_badge(movie.poster_path, movie.backdrop_path) %}
+<section class="hero" data-hero aria-label="Featured film">
+  <div class="hero__media" aria-hidden="true">
+    {{ hero_layer(first, true) }}
+    {{ hero_layer(none, false) }}
+  </div>
+
+  <div class="container hero__inner">
+    <div class="hero__content is-entering" data-hero-content aria-live="polite">
+      <p class="hero__label" style="--i:0"><span class="hero__dot"></span>Featured film
+        <span class="badge badge--fan" data-hero-badge {% if not badge %}hidden{% endif %}>{{ badge or '' }}</span></p>
+      <h1 class="hero__title{% if movie.display_title|length > 28 %} is-long{% endif %}" style="--i:1" data-hero-title>{{ movie.display_title }}</h1>
+      <ul class="hero__meta" style="--i:2" aria-label="Film details">
+        <li data-hero-genre>{{ movie.genre }}</li>
+        <li data-hero-duration>{{ movie.duration_minutes|duration }}</li>
+        <li><span class="rating" data-hero-age {% if not movie.age_rating %}hidden{% endif %}>{{ movie.age_rating }}</span></li>
+      </ul>
+      <p class="hero__desc" dir="auto" style="--i:3" data-hero-desc {% if not movie.display_description %}hidden{% endif %}>{{ movie.display_description }}</p>
+      <p class="hero__next" style="--i:4" data-hero-next {% if not nxt %}hidden{% endif %}>
+        {{ icon('clock') }}
+        <span>Next · <strong data-next-when>{% if nxt %}{{ nxt.starts_at|day_label(today) }} · {{ nxt.starts_at|time_label }}{% endif %}</strong></span>
+        <span class="sep">·</span><span data-next-room>{% if nxt %}{{ nxt.room.name }}{% endif %}</span>
+        <span class="sep">·</span><span data-next-price>{% if nxt %}{{ nxt.ticket_price_cents|money }}{% endif %}</span>
+        <span class="sep">·</span><span data-next-seats>{% if nxt %}{{ nxt.available_count }} seats left{% endif %}</span>
+      </p>
+      <p class="hero__next hero__soon" style="--i:4">{{ t('Showtimes coming soon') }}</p>
+      <div class="hero__actions" style="--i:5">
+        <a class="btn btn--primary btn--lg" href="/movies/{{ movie.id }}#showtimes" data-hero-book {% if not first.upcoming|selectattr('available_count')|list %}hidden{% endif %}>{{ icon('ticket') }} {{ t('Book Tickets') }}</a>
+        <a class="btn btn--glass btn--lg" href="/movies/{{ movie.id }}" data-hero-details>Movie Details</a>
+      </div>
+    </div>
+
+    {% if hero|length > 1 or preview %}
+    <div class="selector{% if hero|length > 6 %} selector--many{% endif %}" data-selector aria-label="Choose a featured film">
+      <ul class="selector__list" data-selector-list>
+        {% for item in hero %}
+        <li>
+          <a class="selector__item{% if loop.first %} is-active{% endif %}" href="/movies/{{ item.movie.id }}" data-index="{{ loop.index0 }}"
+             aria-label="{{ item.movie.display_title }}" {% if loop.first %}aria-current="true"{% endif %}>
+            {{ poster(item.movie, eager=True) }}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="selector__controls glass">
+        <button type="button" class="icon-btn" data-selector-prev aria-label="Previous film">{{ icon('chevron-left') }}</button>
+        <span class="selector__count" data-selector-count aria-live="polite">01 / {{ '%02d' % hero|length }}</span>
+        <button type="button" class="icon-btn" data-selector-next aria-label="Next film">{{ icon('chevron-right') }}</button>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <script type="application/json" id="hero-data">{{ hero_data|tojson }}</script>
+</section>
+{% else %}
+<section class="hero hero--empty">
+  <div class="container hero__inner">
+    <div class="hero__content is-entering">
+      <p class="hero__label" style="--i:0"><span class="hero__dot"></span>CineBook Studio</p>
+      <h1 class="hero__title" style="--i:1">No films scheduled yet</h1>
+      <p class="hero__desc" dir="auto" style="--i:2">There are no upcoming showtimes right now. Films appear here as soon as showtimes are scheduled.</p>
+      <div class="hero__actions" style="--i:3"><a class="btn btn--glass btn--lg" href="/movies">Browse all movies</a></div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if now_showing %}
+<section class="section container" aria-labelledby="now-showing">
+  <header class="section__head" data-reveal>
+    <h2 id="now-showing" class="section__title">Now Showing</h2>
+    <a class="link-arrow" href="/movies">All movies {{ icon('arrow-right') }}</a>
+  </header>
+  <div class="rail" data-rail>
+    {% for listing in now_showing %}{{ movie_card(listing) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section container" aria-labelledby="today">
+  <header class="section__head" data-reveal>
+    <h2 id="today" class="section__title">Today's Showtimes</h2>
+    <a class="link-arrow" href="/showtimes">Full schedule {{ icon('arrow-right') }}</a>
+  </header>
+  {% if todays %}
+  <ul class="showtime-list">
+    {% for showtime in todays %}{{ showtime_row(showtime, today, link="/book/%d"|format(showtime.id), action=t('Book Tickets')) }}{% endfor %}
+  </ul>
+  {% elif now_showing %}
+  {{ empty_state("No more showtimes today", "Everything scheduled for today has already started. See what's coming up this week.", "/showtimes", "View full schedule") }}
+  {% else %}
+  {{ empty_state("No showtimes scheduled yet", "Once showtimes are added to the schedule they will appear here with live seat availability.") }}
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ static('js/hero.js') }}?v={{ asset_v }}" defer></script>{% endblock %}

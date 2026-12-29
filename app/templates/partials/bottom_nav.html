@@ -1,0 +1,8 @@
+{% from "partials/icon.html" import icon %}
+{# شريط التنقل السفلي للجوال: وجهات تعمل فقط (Bookings و Food تُضافان عند تنفيذ صفحاتهما) #}
+<nav class="bottom-nav" aria-label="Primary mobile">
+  <a href="/" {% if active == 'home' %}aria-current="page"{% endif %}>{{ icon('home') }}<span>{{ t('Home') }}</span></a>
+  <a href="/movies" {% if active == 'movies' %}aria-current="page"{% endif %}>{{ icon('film') }}<span>{{ t('Movies') }}</span></a>
+  <a href="/showtimes" {% if active == 'showtimes' %}aria-current="page"{% endif %}>{{ icon('calendar') }}<span>{{ t('Showtimes') }}</span></a>
+  <a href="/my-booking" {% if active == 'my-booking' %}aria-current="page"{% endif %}>{{ icon('ticket') }}<span>{{ t('My booking') }}</span></a>
+</nav>
